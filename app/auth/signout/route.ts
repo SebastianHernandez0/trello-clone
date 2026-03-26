@@ -1,0 +1,30 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { cookies } from "next/headers";
+
+export async function POST(request: NextRequest) {
+  const cookieStore = await cookies();
+  
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet: { name: string; value: string }[]) {
+          cookiesToSet.forEach(({ name, value }) => cookieStore.set(name, value));
+        },
+      },
+    }
+  );
+
+  await supabase.auth.signOut();
+
+  return NextResponse.redirect(new URL("/", request.url), {
+    headers: {
+      "Set-Cookie": cookieStore.toString(),
+    },
+  });
+}
